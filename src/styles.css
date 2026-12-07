@@ -78,8 +78,22 @@ code { font: 12px/1.45 Consolas, monospace; color: #40316b; overflow-wrap: anywh
 .catalog li > code { font-weight: 700; }
 .catalog pre { margin: 3px 0; padding: 0; background: transparent; font: 12px/1.45 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .catalog p { color: var(--muted); font-size: 12px; line-height: 1.45; }
-footer { padding-block: 18px; color: var(--muted); font-size: 12px; }
-footer span { margin-inline: 4px; }
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 20px;
+  padding-block: 16px 22px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.footer-author { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.footer-author strong { color: var(--ink); }
+.footer-role { margin-top: 2px; font-size: 12px; }
+.footer-author a { color: var(--accent); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 1000px) {
   .shell { width: min(900px, calc(100% - 32px)); }
   .layout { grid-template-columns: 1fr; }
