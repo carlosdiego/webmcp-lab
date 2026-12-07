@@ -1,0 +1,139 @@
+<header class="masthead">
+  <div class="shell masthead-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">◇</span> WebMCP Lab</div>
+    <span class="stack">Angular 22 <span aria-hidden="true">·</span> PO UI 22</span>
+  </div>
+</header>
+
+<main class="shell">
+  <section class="heading" aria-labelledby="page-title">
+    <div>
+      <h1 id="page-title">Pedidos de compra</h1>
+      <p>Revise atrasos e prepare o acompanhamento de fornecedores.</p>
+    </div>
+    <span class="availability" [class.is-available]="mode() === 'available'" role="status">
+      @switch (mode()) {
+        @case ('available') { WebMCP disponível }
+        @case ('checking') { Verificando WebMCP }
+        @case ('error') { Falha ao registrar WebMCP }
+        @default { WebMCP indisponível neste navegador }
+      }
+    </span>
+  </section>
+
+  <section class="metrics" aria-label="Indicadores de pedidos">
+    <div class="metric"><span>Pedidos na demonstração</span><strong>{{ total }}</strong></div>
+    <div class="metric metric-focus"><span>Pedidos atrasados</span><strong>{{ orders.overdue.quantidade }}</strong></div>
+    <div class="metric"><span>Valor em atraso</span><strong>{{ money(orders.overdue.totalCentavos) }}</strong></div>
+  </section>
+
+  <div class="layout">
+    <section class="panel orders-panel" aria-labelledby="orders-title">
+      <div class="section-heading">
+        <h2 id="orders-title">Lista de pedidos</h2>
+        <span class="detail" data-testid="visible-count">{{ rows().length }} de {{ total }} pedidos</span>
+      </div>
+      <div class="filters">
+        <po-input
+          class="search"
+          p-label="Buscar pedido ou fornecedor"
+          p-placeholder="Ex. Atlas ou PC-1048"
+          [ngModel]="orders.search()"
+          (ngModelChange)="orders.search.set($event ?? '')"
+        />
+        <po-button
+          [p-label]="orders.status() === 'todos' ? 'Mostrar atrasados' : 'Limpar filtro de situação'"
+          p-kind="secondary"
+          (p-click)="orders.toggleFilter()"
+        />
+      </div>
+      <div class="table-frame">
+        <po-table
+          [p-columns]="columns"
+          [p-items]="rows()"
+          [p-hide-columns-manager]="true"
+          [p-hide-table-search]="true"
+          p-container="shadow"
+          p-spacing="small"
+        >
+          <ng-template p-table-cell-template let-column="column" let-row="row">
+            @switch (column.property) {
+              @case ('id') {
+                <span class="order-id" [class.current-order]="orders.draft()?.order?.id === row.id">{{ row.id }}</span>
+              }
+              @case ('status') {
+                <po-tag
+                  [p-value]="row.status"
+                  [p-color]="row.status === 'Em acompanhamento' ? 'color-07' : row.late ? 'color-08' : 'color-03'"
+                />
+              }
+            }
+          </ng-template>
+        </po-table>
+      </div>
+      @if (orders.draft(); as draft) {
+        <section class="draft" aria-labelledby="draft-title" data-testid="draft">
+          <div class="section-heading">
+            <h3 id="draft-title">Acompanhamento do {{ draft.order.id }}</h3>
+            <span class="draft-state" [class.confirmed]="orders.registered().has(draft.order.id)">
+              {{ orders.registered().has(draft.order.id) ? 'Registrado nesta sessão' : 'Aguardando revisão' }}
+            </span>
+          </div>
+          <p>{{ draft.text }}</p>
+          <div class="draft-actions">
+            <span class="detail">Registro local desta sessão</span>
+            <po-button
+              p-kind="primary"
+              p-label="Registrar acompanhamento"
+              [p-disabled]="orders.registered().has(draft.order.id)"
+              (p-click)="orders.confirm()"
+            />
+          </div>
+        </section>
+      }
+    </section>
+
+    <aside class="panel guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">Testar no Chrome DevTools</h2>
+      @if (mode() !== 'available') {
+        <p class="guide-intro">Habilite WebMCP no Chrome para executar as ferramentas desta aba.</p>
+      }
+      <details class="setup" [open]="mode() === 'unavailable'">
+        <summary>Como habilitar o WebMCP</summary>
+        <p>Abra <code>chrome://flags/#enable-webmcp-testing</code>, selecione <strong>Enabled</strong> e reinicie o Chrome.</p>
+      </details>
+      <ol class="devtools-steps">
+        <li>Abra o DevTools com <kbd>F12</kbd> e selecione <strong>Application → WebMCP</strong>.</li>
+        <li>Em <strong>Available Tools</strong>, selecione uma ferramenta, preencha os argumentos abaixo e clique em <strong>Run tool</strong>.</li>
+      </ol>
+      <ul class="catalog" aria-label="Ferramentas e argumentos de teste">
+        @for (tool of tools; track tool.name) {
+          <li>
+            <code>{{ tool.name }}</code>
+            <pre>{{ examples[tool.name].input }}</pre>
+            <p>{{ examples[tool.name].effect }}</p>
+          </li>
+        }
+      </ul>
+
+      @if (orders.operations().length) {
+        <section class="activity" aria-labelledby="activity-title" aria-live="polite">
+          <div class="section-heading">
+            <h3 id="activity-title">Chamadas recebidas</h3>
+            <po-button p-kind="tertiary" p-size="small" p-label="Reiniciar demo" (p-click)="orders.reset()" />
+          </div>
+          <ol class="operations" aria-label="Chamadas das ferramentas">
+            @for (operation of orders.operations(); track $index) {
+              <li>
+                <span class="result-icon" [class.failed]="!operation.ok" [attr.aria-label]="operation.ok ? 'Concluído' : 'Falhou'">{{ operation.ok ? '✓' : '!' }}</span>
+                <div><code>{{ operation.tool }}</code><span>{{ operation.label }}</span></div>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    </aside>
+  </div>
+
+  <footer>Dados fictícios <span aria-hidden="true">·</span> Execução no navegador</footer>
+</main>
